@@ -39,4 +39,32 @@ async function changeGallery(index,mutate,message){const latest=await readConten
 $('galleryForm').addEventListener('submit',e=>{e.preventDefault();guarded(async()=>{const files=Array.from($('galleryPhotos').files);msg('Feltöltés előkészítése…');if(!files.length)throw Error('Válassz legalább egy képet.');const latest=await readContent('gallery');if(!galleryState||latest.sha!==galleryState.sha)throw Error('A galéria időközben megváltozott. Frissítsd a listát.');const added=[];for(const [index,file] of files.entries()){msg('Fotó feltöltése ('+(index+1)+'/'+files.length+'): '+file.name);const image=await uploadPhoto(file);added.push({image,alt:$('galleryCaption').value.trim()||file.name.replace(/\.[^.]+$/,'')})}msg('Fotók feltöltve. Galéria mentése…');latest.data.items.push(...added);await saveContent('gallery',latest.sha,latest.data,'Teszt: '+added.length+' galériakép feltöltése');$('galleryForm').reset();msg(added.length+' fotó sikeresen hozzáadva a TESZT galériához.');await loadGallery()})});
 document.querySelectorAll('[data-view="offers"]').forEach(b=>b.addEventListener('click',loadOffers));
 document.querySelectorAll('[data-view="gallery"]').forEach(b=>b.addEventListener('click',loadGallery));
+/* V45: same-origin Cloudflare storage; existing OAuth token stays in memory. */
+let noticeModel,noticeLoaded=false,noticeLoading=false;
+const noticeFields={title:'noticeTitle',message:'noticeMessage',greeting:'noticeGreeting',start:'noticeStart',end:'noticeEnd',style:'noticeStyle'};
+function noticeDraft(){const n={enabled:$('noticeEnabled').checked};for(const [k,id] of Object.entries(noticeFields))n[k]=$(id).value;return n;}
+function noticeFill(n){$('noticeEnabled').checked=n.enabled;for(const [k,id] of Object.entries(noticeFields))$(id).value=n[k];noticePreview();}
+function noticePreview(){
+ const n=noticeDraft(),p=$('noticePreview');p.dataset.style=n.style;
+ $('noticePreviewTitle').textContent=n.title;$('noticePreviewMessage').textContent=n.message;$('noticePreviewGreeting').textContent=n.greeting;
+ p.hidden=!n.enabled;$('noticePreviewStatus').textContent=!n.enabled?'Kikapcsolva':noticeModel?.isVisible(n)?'Ma megjelenne':'A beállított időszakban fog megjelenni.';
+}
+async function loadNotice(){
+ if(noticeLoading)return;noticeLoading=true;noticeLoaded=false;$('noticeLoadStatus').textContent='Betöltés…';$('noticeSave').disabled=true;$('noticeSaveResult').textContent='';
+ try{noticeModel=await import('/assets/notice-model-v45.js');const r=await fetch('/api/notice',{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Betöltési hiba.');noticeFill(d.notice===null?noticeModel.DEFAULT_NOTICE:noticeModel.normalizeNotice(d.notice));noticeLoaded=true;$('noticeLoadStatus').textContent=d.notice===null?'A jelenlegi ünnepi sáv az alapbeállítás.':'A tárolt értesítés betöltve.';}
+ catch(e){if(noticeModel)noticeFill(noticeModel.DEFAULT_NOTICE);$('noticeLoadStatus').textContent='A teszt értesítésszolgáltatás nem elérhető. Mentés addig nem lehetséges.';}
+ finally{noticeLoading=false;$('noticeSave').disabled=!noticeLoaded;}
+}
+document.querySelectorAll('[data-view="notices"]').forEach(b=>b.addEventListener('click',loadNotice));
+$('noticeReload').addEventListener('click',loadNotice);
+$('noticeForm').addEventListener('input',noticePreview);
+$('noticeForm').addEventListener('submit',e=>{
+ e.preventDefault();if(!noticeLoaded)return;
+ guarded(async()=>{
+  const n=noticeModel.normalizeNotice(noticeDraft());
+  $('noticeSaveResult').textContent='Mentés…';
+  try{const r=await fetch('/api/notice',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(n),cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Mentési hiba.');noticeFill(noticeModel.normalizeNotice(d.notice));$('noticeSaveResult').textContent='Sikeresen mentve. A változás a TESZT oldalon rövid időn belül jelenik meg.';msg('Értesítés sikeresen mentve.');}
+  catch(e){$('noticeSaveResult').textContent=e.message;throw e;}
+ });
+});
 })();

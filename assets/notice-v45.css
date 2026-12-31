@@ -1,0 +1,31 @@
+/* V44 – év végi ünnepi értesítő, a meglévő arculat színeivel. */
+.ffv-holiday-notice[hidden] { display: none !important; }
+.ffv-holiday-notice {
+  background: #163e2c;
+  color: #fff;
+  padding: 14px 20px;
+  text-align: center;
+  font: 400 15px/1.5 Arial, Helvetica, sans-serif;
+}
+.ffv-holiday-notice__inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px 18px;
+}
+.ffv-holiday-notice__title, .ffv-holiday-notice__greeting {
+  font-weight: 700;
+}
+.ffv-holiday-notice__hours { margin: 0; }
+@media (max-width: 850px) {
+  .ffv-holiday-notice { padding: 12px 14px; font-size: 14px; }
+  .ffv-holiday-notice__inner { display: grid; gap: 2px; }
+}
+
+/* V45 – admin-selectable palette. */
+.ffv-holiday-notice[data-style="light"] { background:#e2eee0;color:#163e2c; }
+.ffv-holiday-notice[data-style="gold"] { background:#ebd9aa;color:#284632; }
+.ffv-holiday-notice [hidden] { display:none !important; }
